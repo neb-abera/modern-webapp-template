@@ -38,7 +38,7 @@ jobs:
 
     steps:
       - name: harden runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           # Audit, not block: this job builds/runs containers, and container-side
           # DNS bypasses harden-runner's resolver, so blocked lookups surface as
@@ -75,7 +75,7 @@ jobs:
 
       - name: upload findings to code scanning
         if: always()
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           sarif_file: trivy.sarif
 
@@ -86,7 +86,7 @@ jobs:
 
     steps:
       - name: harden runner
-        uses: step-security/harden-runner@1d88384fd173af6ecb012dfd0264a306b711241a # v2.22.4
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         with:
           # Audit, not block: this job builds/runs containers, and container-side
           # DNS bypasses harden-runner's resolver, so blocked lookups surface as
