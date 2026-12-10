@@ -44,7 +44,8 @@ STYLE_DIR=.vale/styles/Abera
 [ -d "$STYLE_DIR" ] || { echo "error: $STYLE_DIR is missing" >&2; exit 1; }
 
 vale() {
-  docker run --rm --name "$NAME-prose" -v "$PWD":/src:ro -w /src "$VALE_IMAGE" \
+  # Git Bash on Windows rewrites /src into C:/Program Files/Git/src.
+  MSYS_NO_PATHCONV=1 docker run --rm --name "$NAME-prose" -v "$PWD":/src:ro -w /src "$VALE_IMAGE" \
     --config=.vale.ini --output=line "$@"
 }
 
