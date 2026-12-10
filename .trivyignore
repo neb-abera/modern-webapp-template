@@ -1,0 +1,10 @@
+# Accepted findings, each with its reason and an expiry. Trivy reads this
+# file from the repository root.
+
+# CVE-2026-136270, libc6 2.43-2ubuntu2.7 in
+# mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled. Ubuntu fixed it in
+# 2.43-2ubuntu2.8. Microsoft's rebuild of 2026-12-08 (sha256:c0ae9f8e) still
+# ships 2.43-2ubuntu2.7. A chiseled image has no apt, so the fix arrives with
+# the next rebuilt digest through Dependabot. The expiry makes the scan fail
+# again if that rebuild has not landed by then.
+CVE-2026-136270 exp:2026-12-23
