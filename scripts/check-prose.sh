@@ -63,7 +63,7 @@ if [ "${1:-}" = "--self-test" ]; then
   fired="$(printf '%s\n' "$out" | grep -Eo 'Abera\.[A-Za-z]+' | sort -u)"
   for rule in "$STYLE_DIR"/*.yml; do
     name="Abera.$(basename "$rule" .yml)"
-    if ! printf '%s\n' "$fired" | grep -qx "$name"; then
+    if ! grep -qx "$name" <<<"$fired"; then
       echo "self-test FAILED: $name never fired on .vale/fixtures/fails.md" >&2
       failed=1
     fi

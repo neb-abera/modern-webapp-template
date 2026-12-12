@@ -170,7 +170,7 @@ json() ( # json <root>
   cd "$1"
   required="$(list_values "$LIST" check)" || exit 1
   [ -n "$required" ] || { echo "error: $LIST has no check lines" >&2; exit 1; }
-  if printf '%s\n' "$required" | LC_ALL=C grep -q '["\\[:cntrl:]]'; then
+  if LC_ALL=C grep -q '["\\[:cntrl:]]' <<<"$required"; then
     echo "error: a check name in $LIST holds a quote, a backslash or a control character" >&2
     exit 1
   fi
@@ -189,7 +189,7 @@ expect_with() {
   local grep_mode="$1" want="$2" needle="$3" label="$4" code=0 out
   shift 4
   out="$("$@" 2>&1)" || code=$?
-  if [ "$code" -eq "$want" ] && printf '%s\n' "$out" | grep -q "$grep_mode" -- "$needle"; then
+  if [ "$code" -eq "$want" ] && grep -q "$grep_mode" -- "$needle" <<<"$out"; then
     echo "self-test: ok: $label (exit $code)"
   else
     echo "self-test FAILED: $label: wanted exit $want and '$needle', got exit $code:" >&2

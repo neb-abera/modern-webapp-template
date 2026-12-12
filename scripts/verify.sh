@@ -662,14 +662,14 @@ docker rm -f "$APP" > /dev/null 2>&1
 # dead revision in rotation.
 if blocked container "Production container smoke test" image; then
   :
-elif docker image inspect --format '{{.Config.User}}' "$IMAGE" | grep -Eq '^[1-9][0-9]*(:[0-9]+)?$' \
+elif grep -Eq '^[1-9][0-9]*(:[0-9]+)?$' < <(docker image inspect --format '{{.Config.User}}' "$IMAGE") \
    && docker run -d --rm --name "$APP" --network "$NET" -p "127.0.0.1:$SMOKE_PORT:8080" \
         -e "HostAllowlist__Hosts=localhost,$APP" "$IMAGE" > /dev/null \
    && for _ in $(seq 1 30); do curl -fsS "http://localhost:$SMOKE_PORT/healthz" > /dev/null 2>&1 && break; sleep 1; done \
    && curl -fsS "http://localhost:$SMOKE_PORT/healthz" > /dev/null \
-   && curl -fsS "http://localhost:$SMOKE_PORT/" | grep -q '<div id="root">' \
-   && curl -fsS "http://localhost:$SMOKE_PORT/api/hello" | grep -q '"message":"Hello from the API"' \
-   && curl -fsSI "http://localhost:$SMOKE_PORT/" | grep -qi 'x-content-type-options: nosniff' \
+   && grep -q '<div id="root">' < <(curl -fsS "http://localhost:$SMOKE_PORT/") \
+   && grep -q '"message":"Hello from the API"' < <(curl -fsS "http://localhost:$SMOKE_PORT/api/hello") \
+   && grep -qi 'x-content-type-options: nosniff' < <(curl -fsSI "http://localhost:$SMOKE_PORT/") \
    && [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: not-this-app.example' "http://localhost:$SMOKE_PORT/")" = 400 ] \
    && [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: not-this-app.example' "http://localhost:$SMOKE_PORT/healthz")" = 200 ] \
    && docker exec "$APP" dotnet Api.dll --healthcheck \

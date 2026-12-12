@@ -32,7 +32,7 @@ git config commit.gpgsign true
 git config tag.gpgsign true
 
 pub="$(cat "$KEY.pub")"
-if gh api user/ssh_signing_keys --jq '.[].key' 2> /dev/null | grep -qF "$(printf '%s' "$pub" | awk '{print $1, $2}')"; then
+if grep -qF "$(printf '%s' "$pub" | awk '{print $1, $2}')" < <(gh api user/ssh_signing_keys --jq '.[].key' 2> /dev/null); then
   echo "signing key already registered with GitHub"
   exit 0
 fi

@@ -59,7 +59,7 @@ check_range() {
     read=$((read + 1))
     subject="$(git log -1 --format='%s' "$sha")"
 
-    if git log -1 --format='%B' "$sha" | grep -qiE "$TRAILER|$GENERATED"; then
+    if grep -qiE "$TRAILER|$GENERATED" < <(git log -1 --format='%B' "$sha"); then
       offenders=$((offenders + 1))
       printf 'attribution: %s %s\n' "${sha:0:9}" "$subject" >&2
       git log -1 --format='%B' "$sha" \

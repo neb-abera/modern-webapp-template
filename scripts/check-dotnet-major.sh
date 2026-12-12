@@ -266,8 +266,8 @@ STUB
     done
     for f in $(cd "$dir/planted" && image_files); do
       ! grep -Eq "dotnet/(sdk|aspnet):${current}[-@]" "$tree/$f" || return 1
-      ! grep -E '^FROM mcr\.microsoft\.com/dotnet/sdk:' "$tree/$f" | grep -vq "^FROM mcr.microsoft.com/dotnet/sdk:$next$sdk_tag_suffix@$sdk_digest " || return 1
-      ! grep -E '^FROM mcr\.microsoft\.com/dotnet/aspnet:' "$tree/$f" | grep -vq "^FROM mcr.microsoft.com/dotnet/aspnet:$tag@$aspnet_digest " || return 1
+      ! grep -vq "^FROM mcr.microsoft.com/dotnet/sdk:$next$sdk_tag_suffix@$sdk_digest " < <(grep -E '^FROM mcr\.microsoft\.com/dotnet/sdk:' "$tree/$f") || return 1
+      ! grep -vq "^FROM mcr.microsoft.com/dotnet/aspnet:$tag@$aspnet_digest " < <(grep -E '^FROM mcr\.microsoft\.com/dotnet/aspnet:' "$tree/$f") || return 1
     done
     grep -rq "^FROM mcr.microsoft.com/dotnet/sdk:$next$sdk_tag_suffix@$sdk_digest " "$tree" || return 1
     grep -rq "^FROM mcr.microsoft.com/dotnet/aspnet:$tag@$aspnet_digest " "$tree" || return 1
