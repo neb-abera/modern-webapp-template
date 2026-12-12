@@ -109,7 +109,7 @@ SELF_TEST_FAILED=0
 expect() {
   local want="$1" needle="$2" label="$3" root="$4" code=0 out
   out="$(check "$root" 2>&1)" || code=$?
-  if [ "$code" -eq "$want" ] && printf '%s\n' "$out" | grep -Fq -- "$needle"; then
+  if [ "$code" -eq "$want" ] && grep -Fq -- "$needle" <<<"$out"; then
     echo "self-test: ok: $label (exit $code)"
   else
     echo "self-test FAILED: $label: wanted exit $want and '$needle', got exit $code:" >&2

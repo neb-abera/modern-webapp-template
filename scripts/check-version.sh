@@ -82,7 +82,7 @@ check() (
       [ -n "$product" ] || { echo "error: $CONF: scheme semver needs a 'product: <manifest>' line" >&2; exit 1; }
       [ -f "$product" ] || { echo "error: $CONF names $product, which does not exist" >&2; exit 1; }
       version="$(version_of "$product")"
-      if ! printf '%s\n' "$version" | grep -Eq "$SEMVER"; then
+      if ! grep -Eq "$SEMVER" <<<"$version"; then
         echo "error: $product declares version '${version}', not MAJOR.MINOR.PATCH" >&2
         exit 1
       fi
@@ -119,7 +119,7 @@ check() (
 )
 
 valid_date_tag() {
-  printf '%s\n' "$1" | grep -Eq "$DATETAG" || return 1
+  grep -Eq "$DATETAG" <<<"$1" || return 1
   local month day
   month="$(printf '%s' "$1" | cut -d. -f2)"
   day="$(printf '%s' "$1" | cut -d. -f3)"

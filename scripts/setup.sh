@@ -190,7 +190,7 @@ self_test() {
   # 1a. Planted: a file the rename does not cover. It must be named.
   cp -R "$dir/generated" "$dir/leftover"
   echo "Welcome to $TEMPLATE_NAME." > "$dir/leftover/docs/planted.md"
-  if template_leftovers "$dir/leftover" | grep -q '^\./docs/planted\.md:'; then
+  if grep -q '^\./docs/planted\.md:' < <(template_leftovers "$dir/leftover"); then
     ok "a planted leftover template name is reported"
   else fail_ "a planted leftover in docs/planted.md was not reported"; fi
 
@@ -227,7 +227,7 @@ STUB
   copy_tree "$dir/noupdate"
   perl -pi -e 's/ -F allow_update_branch=true//' "$dir/noupdate/scripts/setup.sh"
   run_setup "$dir/noupdate" || true
-  if settings_problems "$dir/noupdate.gh.log" "$want" | grep -q allow_update_branch; then
+  if grep -q allow_update_branch < <(settings_problems "$dir/noupdate.gh.log" "$want"); then
     ok "a PATCH without allow_update_branch is reported"
   else fail_ "a PATCH without allow_update_branch was not reported"; fi
 
