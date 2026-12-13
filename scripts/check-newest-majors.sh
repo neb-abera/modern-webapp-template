@@ -14,8 +14,10 @@
 #      <TargetFramework> is on the newest .NET major whose support phase in
 #      RELEASES_INDEX_URL is active or maintenance, once its first GA release
 #      has been out GRACE_DAYS.
-#   3. Every node image is on the newest major in NODE_INDEX_URL, which lists
-#      releases only, once its first release has been out GRACE_DAYS.
+#   3. Every node image is on the newest major in NODE_INDEX_URL, once its
+#      first release has been out GRACE_DAYS. An alpha, beta or release
+#      candidate (a version with a prerelease tag, such as v27.0.0-alpha.0.3.0)
+#      is not a release. Node has published v27 alphas since 29 October 2026.
 # GRACE_DAYS (45) covers the weekly dotnet-major-upgrade run and a weekly
 # Dependabot major that has to be fixed before it merges.
 #
@@ -146,7 +148,8 @@ check_node() {
 
   index="$(mktemp)"
   fetch "$NODE_INDEX_URL" "$index"
-  read -r newest ga < <(jq -r '[.[] | {m: (.version | ltrimstr("v") | split(".")[0] | tonumber), d: .date}]
+  read -r newest ga < <(jq -r '[.[] | select(.version | test("-") | not)
+    | {m: (.version | ltrimstr("v") | split(".")[0] | tonumber), d: .date}]
     | max_by(.m) as $top | [.[] | select(.m == $top.m)] | min_by(.d) | "\(.m) \(.d)"' "$index" 2>/dev/null || true)
   rm -f "$index"
   if [ -z "${newest:-}" ] || [ "$newest" = null ]; then
@@ -222,6 +225,8 @@ self_test() {
   nodeix "$node" "$old" > "$DIR/node-same.json"
   nodeix "$((node + 1))" "$old" > "$DIR/node-behind.json"
   nodeix "$((node + 1))" "$recent" > "$DIR/node-grace.json"
+  printf '[{"version":"v%s.0.0-alpha.0.3.0","date":"%s"},{"version":"v%s.0.0","date":"2020-01-01"}]\n' \
+    "$((node + 1))" "$old" "$node" > "$DIR/node-alpha.json"
   dotnetix same "$dn" active lts "$old"
   dotnetix sts "$((dn + 1))" active sts "$old"
   dotnetix grace "$((dn + 1))" active sts "$recent"
@@ -249,6 +254,8 @@ self_test() {
     RELEASES_INDEX_URL="file://$DIR/same-index.json" NODE_INDEX_URL="file://$DIR/node-behind.json"
   expect 0 "" "a node major inside the grace passes" clean \
     RELEASES_INDEX_URL="file://$DIR/same-index.json" NODE_INDEX_URL="file://$DIR/node-grace.json"
+  expect 0 "" "a Node alpha ahead of the newest release is not required" clean \
+    RELEASES_INDEX_URL="file://$DIR/same-index.json" NODE_INDEX_URL="file://$DIR/node-alpha.json"
   expect 1 "holds back a GA major" "a range held on node fails" node-hold "${base[@]}"
   expect 1 "holds back a GA major" "a semver-major hold on a framework package fails" dotnet-hold "${base[@]}"
   expect 2 "an outage, not a pass" "an unreadable Node index is an outage" clean \
