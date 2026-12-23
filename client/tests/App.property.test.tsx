@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, expect, test, vi } from "vitest";
 import { App, type Greeting } from "../src/App";
 
