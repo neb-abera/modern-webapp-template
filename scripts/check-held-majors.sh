@@ -41,6 +41,8 @@
 # does). Resolution only: no package scripts run.
 
 set -euo pipefail
+# Git Bash would rewrite the container paths below. See check-container-paths.sh.
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 
 NAME="$(basename "$PWD" | tr '[:upper:]' '[:lower:]')"
