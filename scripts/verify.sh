@@ -66,6 +66,8 @@
 # Exit code 0 means everything passed.
 
 set -u -o pipefail
+# Git Bash would rewrite the container paths below. See check-container-paths.sh.
+export MSYS_NO_PATHCONV=1
 
 cd "$(dirname "$0")/.." || exit 1
 

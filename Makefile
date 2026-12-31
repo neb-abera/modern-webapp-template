@@ -23,6 +23,12 @@ HOST_GID := $(shell id -g)
 export HOST_UID
 export HOST_GID
 
+# Git Bash on Windows rewrites an argument that starts with a slash, so
+# `docker run -w /repo` reaches Docker as "C:/Program Files/Git/repo". This
+# turns the rewrite off for every recipe and every script a recipe runs.
+# Linux and macOS ignore it. scripts/check-container-paths.sh holds it.
+export MSYS_NO_PATHCONV := 1
+
 # Docker image/container names derive from the checkout directory, so
 # projects generated from this template need no edits here.
 IMAGE := $(shell basename "$(CURDIR)" | tr '[:upper:]' '[:lower:]')
@@ -82,10 +88,12 @@ verify: ## run the full verification suite with a pass/fail tally
 # actionlint and shellcheck from the Dockerfile's `actionlint` stage, the one
 # place their version is pinned. The CI lint job runs this target.
 LINT_IMAGE = $(shell sed -n 's|^FROM \(rhysd/actionlint:[^ ]*\) AS actionlint$$|\1|p' Dockerfile)
-lint: ## lint the workflows (actionlint, shellcheck on run: blocks, concurrency groups), scripts/*.sh and the version numbers (check-version.sh)
+lint: ## lint the workflows (actionlint, shellcheck on run: blocks, concurrency groups), scripts/*.sh, container paths and the version numbers (check-version.sh)
 	@test -n "$(LINT_IMAGE)" || { echo "error: no 'FROM rhysd/actionlint:... AS actionlint' stage in the Dockerfile" >&2; exit 1; }
 	docker run --rm --user $(HOST_UID):$(HOST_GID) -v $(CURDIR):/repo:ro -w /repo --entrypoint actionlint $(LINT_IMAGE) -color
 	docker run --rm --user $(HOST_UID):$(HOST_GID) -v $(CURDIR):/repo:ro -w /repo --entrypoint shellcheck $(LINT_IMAGE) scripts/*.sh scripts/db/*.sh
+	./scripts/check-container-paths.sh --self-test
+	./scripts/check-container-paths.sh
 	./scripts/check-concurrency.sh --self-test
 	./scripts/check-concurrency.sh
 	./scripts/check-version.sh --self-test

@@ -21,6 +21,8 @@
 # Runs in the Node image the Dockerfile pins; the host needs only Docker.
 
 set -euo pipefail
+# Git Bash would rewrite the container paths below. See check-container-paths.sh.
+export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
 
 NODE_IMAGE="$(sed -n 's|^FROM \(node:[^ ]*\) AS node-base$|\1|p' Dockerfile)"
