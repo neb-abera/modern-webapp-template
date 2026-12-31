@@ -42,7 +42,7 @@ jobs:
 
     steps:
       - name: harden runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           # Audit, not block: this job builds/runs containers, and container-side
           # DNS bypasses harden-runner's resolver, so blocked lookups surface as
@@ -73,7 +73,7 @@ jobs:
       # whenever GITHUB_STEP_SUMMARY is set, as it is here.
       - name: upload coverage to Codecov (dashboard only, needs CODECOV_TOKEN)
         if: env.CODECOV_TOKEN != ''
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           files: coverage-artifacts/server-cobertura.xml,coverage-artifacts/lcov.info
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -99,7 +99,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: harden runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
           # Only what this job actually dials: checkout (github.com) and the
@@ -148,7 +148,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: harden runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: block
           allowed-endpoints: >
@@ -177,7 +177,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: harden runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           # Audit, not block: this job runs containers. A pull under block
           # with the Docker Hub hosts listed still failed on 2026-09-26: the
@@ -218,7 +218,7 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: harden runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           # Audit, not block: this job builds and runs containers, and
           # container-side DNS bypasses harden-runner's resolver.
