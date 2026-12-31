@@ -41,8 +41,14 @@
 # tests expect the new name, so a rename that misses a file fails here.
 
 set -euo pipefail
-# Git Bash would rewrite the container paths below. See check-container-paths.sh.
-export MSYS_NO_PATHCONV=1
+# Git Bash would rewrite the container paths below. The setting goes on the
+# docker command alone. See check-container-paths.sh.
+docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }
+# Git Bash names a temporary folder /tmp/x, which Docker reads as a path
+# inside its own machine. Docker gets the Windows form of a folder it mounts.
+host_path() {
+  if command -v cygpath > /dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi
+}
 
 cd "$(dirname "$0")/.."
 
@@ -136,18 +142,18 @@ build_and_test() (
   docker build ${VERIFY_DOCKER_BUILD_ARGS:-} -t "$name:latest" .
 
   step "Server tests of the renamed copy"
-  docker run --rm -v "$tree":/src:ro -v "$name-nuget:/root/.nuget" "$sdk" \
+  docker run --rm -v "$(host_path "$tree")":/src:ro -v "$name-nuget:/root/.nuget" "$sdk" \
     bash -c 'cp -r /src /w && cd /w/server && dotnet test --project Api.Tests -c Release -p:RestoreLockedMode=true'
 
   step "Client typecheck and tests of the renamed copy"
-  docker run --rm -v "$tree":/src:ro -v "$name-npm:/npm-cache" -e npm_config_cache=/npm-cache "$node" \
+  docker run --rm -v "$(host_path "$tree")":/src:ro -v "$name-npm:/npm-cache" -e npm_config_cache=/npm-cache "$node" \
     sh -c 'cp -r /src/client /w && cd /w && npm ci --no-audit --no-fund && npm run typecheck && npm run test'
 
   step "End-to-end tests against the renamed copy"
   docker network create "$name-net" > /dev/null
   docker run -d --rm --name "$name-app" --network "$name-net" \
     -e "HostAllowlist__Hosts=$name-app" "$name:latest" > /dev/null
-  docker run --rm --network "$name-net" -v "$tree":/src:ro -v "$name-npm:/npm-cache" \
+  docker run --rm --network "$name-net" -v "$(host_path "$tree")":/src:ro -v "$name-npm:/npm-cache" \
     -e npm_config_cache=/npm-cache -e E2E_BASE_URL="http://$name-app:8080" -e CI="${CI:-}" "$pw" bash -c '
       set -e
       mkdir -p /w/client/src

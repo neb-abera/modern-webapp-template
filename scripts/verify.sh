@@ -66,8 +66,14 @@
 # Exit code 0 means everything passed.
 
 set -u -o pipefail
-# Git Bash would rewrite the container paths below. See check-container-paths.sh.
-export MSYS_NO_PATHCONV=1
+# Git Bash would rewrite the container paths below. The setting goes on the
+# docker command alone. See check-container-paths.sh.
+docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }
+# Git Bash names a temporary folder /tmp/x, which Docker reads as a path
+# inside its own machine. Docker gets the Windows form of a folder it mounts.
+host_path() {
+  if command -v cygpath > /dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi
+}
 
 cd "$(dirname "$0")/.." || exit 1
 
@@ -511,7 +517,7 @@ banner "OpenAPI contract: committed spec and generated client types match the co
 # openapi-typescript is not in the client manifest: it lives in
 # tools/api-types with a TypeScript 5 of its own (that package.json says
 # why), so this installs that tree, not the client's.
-CONTRACT_OUT="$(mktemp -d)"
+CONTRACT_OUT="$(host_path "$(mktemp -d)")"
 if docker run --rm -v "$PWD":/src:ro -v "$CONTRACT_OUT":/out -v "$NAME-nuget:/root/.nuget" "$SDK_IMAGE" bash -c '
     set -e
     cp -r /src /w
