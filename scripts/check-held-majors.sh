@@ -41,8 +41,9 @@
 # does). Resolution only: no package scripts run.
 
 set -euo pipefail
-# Git Bash would rewrite the container paths below. See check-container-paths.sh.
-export MSYS_NO_PATHCONV=1
+# Git Bash would rewrite the container paths below. The setting goes on the
+# docker command alone. See check-container-paths.sh.
+docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }
 cd "$(dirname "$0")/.."
 
 NAME="$(basename "$PWD" | tr '[:upper:]' '[:lower:]')"

@@ -22,8 +22,14 @@
 # Runs in the Node image the Dockerfile pins; the host needs only Docker.
 
 set -euo pipefail
-# Git Bash would rewrite the container paths below. See check-container-paths.sh.
-export MSYS_NO_PATHCONV=1
+# Git Bash would rewrite the container paths below. The setting goes on the
+# docker command alone. See check-container-paths.sh.
+docker() { MSYS_NO_PATHCONV=1 command docker "$@"; }
+# Git Bash names a temporary folder /tmp/x, which Docker reads as a path
+# inside its own machine. Docker gets the Windows form of a folder it mounts.
+host_path() {
+  if command -v cygpath > /dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi
+}
 cd "$(dirname "$0")/.."
 
 NAME="$(basename "$PWD" | tr '[:upper:]' '[:lower:]')"
@@ -33,7 +39,7 @@ NODE_IMAGE="$(sed -n 's|^FROM \(node:[^ ]*\) AS node-base$|\1|p' Dockerfile)"
 
 # The runtime image has no shell, so the build is copied out of a container
 # that is created and never started.
-DIST="$(mktemp -d)"
+DIST="$(host_path "$(mktemp -d)")"
 SOURCE="$NAME-byte-budget-src"
 # shellcheck disable=SC2329  # invoked via the EXIT trap below
 cleanup() {

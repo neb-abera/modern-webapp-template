@@ -24,10 +24,11 @@ export HOST_UID
 export HOST_GID
 
 # Git Bash on Windows rewrites an argument that starts with a slash, so
-# `docker run -w /repo` reaches Docker as "C:/Program Files/Git/repo". This
-# turns the rewrite off for every recipe and every script a recipe runs.
-# Linux and macOS ignore it. scripts/check-container-paths.sh holds it.
-export MSYS_NO_PATHCONV := 1
+# `docker run -w /repo` reaches Docker as "C:/Program Files/Git/repo".
+# MSYS_NO_PATHCONV=1 on a docker run line turns the rewrite off for that
+# command alone. An export here would also reach git and curl, which then
+# cannot open a Git Bash path such as /tmp/x. Linux and macOS ignore the
+# setting. scripts/check-container-paths.sh holds it.
 
 # Docker image/container names derive from the checkout directory, so
 # projects generated from this template need no edits here.
@@ -66,7 +67,7 @@ dev: ## hot-reloading development servers; `make ports` says where
 shell: ## open a development shell inside the toolchain image
 	docker build -t $(IMAGE)-dev:latest --target dev .
 	docker rm -f $(IMAGE)-dev 2>/dev/null || true
-	docker run --rm -it --name $(IMAGE)-dev -v $(CURDIR):/work -w /work $(IMAGE)-dev:latest bash
+	MSYS_NO_PATHCONV=1 docker run --rm -it --name $(IMAGE)-dev -v $(CURDIR):/work -w /work $(IMAGE)-dev:latest bash
 
 # The compose service mounts an anonymous volume over
 # tools/api-types/node_modules, to keep the bind mount from hiding the modules
@@ -90,8 +91,8 @@ verify: ## run the full verification suite with a pass/fail tally
 LINT_IMAGE = $(shell sed -n 's|^FROM \(rhysd/actionlint:[^ ]*\) AS actionlint$$|\1|p' Dockerfile)
 lint: ## lint the workflows (actionlint, shellcheck on run: blocks, concurrency groups), scripts/*.sh, container paths and the version numbers (check-version.sh)
 	@test -n "$(LINT_IMAGE)" || { echo "error: no 'FROM rhysd/actionlint:... AS actionlint' stage in the Dockerfile" >&2; exit 1; }
-	docker run --rm --user $(HOST_UID):$(HOST_GID) -v $(CURDIR):/repo:ro -w /repo --entrypoint actionlint $(LINT_IMAGE) -color
-	docker run --rm --user $(HOST_UID):$(HOST_GID) -v $(CURDIR):/repo:ro -w /repo --entrypoint shellcheck $(LINT_IMAGE) scripts/*.sh scripts/db/*.sh
+	MSYS_NO_PATHCONV=1 docker run --rm --user $(HOST_UID):$(HOST_GID) -v $(CURDIR):/repo:ro -w /repo --entrypoint actionlint $(LINT_IMAGE) -color
+	MSYS_NO_PATHCONV=1 docker run --rm --user $(HOST_UID):$(HOST_GID) -v $(CURDIR):/repo:ro -w /repo --entrypoint shellcheck $(LINT_IMAGE) scripts/*.sh scripts/db/*.sh
 	./scripts/check-container-paths.sh --self-test
 	./scripts/check-container-paths.sh
 	./scripts/check-concurrency.sh --self-test
@@ -117,11 +118,11 @@ NODE_IMAGE = $(shell sed -n 's/^FROM \(node:[^@ ]*\).*/\1/p' Dockerfile | head -
 PLAYWRIGHT_IMAGE = mcr.microsoft.com/playwright:v$(shell sed -n 's|.*"@playwright/test": "\([^"]*\)".*|\1|p' e2e/package.json)-resolute
 
 test-server: ## run the server unit tests
-	docker run --rm -v $(CURDIR):/src:ro -v $(IMAGE)-nuget:/root/.nuget $(SDK_IMAGE) \
+	MSYS_NO_PATHCONV=1 docker run --rm -v $(CURDIR):/src:ro -v $(IMAGE)-nuget:/root/.nuget $(SDK_IMAGE) \
 		bash -c 'cp -r /src /w && cd /w/server && dotnet test --project Api.Tests -p:RestoreLockedMode=true'
 
 test-client: ## run the client typecheck, lint and unit tests
-	docker run --rm -v $(CURDIR):/src:ro -v $(IMAGE)-npm:/npm-cache -e npm_config_cache=/npm-cache $(NODE_IMAGE) \
+	MSYS_NO_PATHCONV=1 docker run --rm -v $(CURDIR):/src:ro -v $(IMAGE)-npm:/npm-cache -e npm_config_cache=/npm-cache $(NODE_IMAGE) \
 		sh -c 'cp -r /src/client /w && cd /w && npm ci --no-audit --no-fund && npm run typecheck && npm run lint && npm run test'
 
 # The suite imports client/src/prerenderedRoutes.ts (the list the prerender
@@ -129,7 +130,7 @@ test-client: ## run the client typecheck, lint and unit tests
 # file travels with it at the same relative path, as in verify.sh.
 e2e: ## run only the Playwright end-to-end suite against the production image
 	docker compose up -d --build --wait app
-	docker run --rm --network $(IMAGE)_default -v $(CURDIR):/src:ro -v $(IMAGE)-npm:/npm-cache \
+	MSYS_NO_PATHCONV=1 docker run --rm --network $(IMAGE)_default -v $(CURDIR):/src:ro -v $(IMAGE)-npm:/npm-cache \
 		-e npm_config_cache=/npm-cache -e E2E_BASE_URL=http://app-under-test:8080 $(PLAYWRIGHT_IMAGE) \
 		bash -c 'mkdir -p /w/client/src && cp -r /src/e2e /w/e2e && cp /src/client/src/prerenderedRoutes.ts /w/client/src/ && cd /w/e2e && npm ci --no-audit --no-fund && npx playwright test'; \
 	status=$$?; docker compose down; exit $$status

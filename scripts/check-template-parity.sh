@@ -119,7 +119,7 @@ expect() {
 }
 
 self_test() {
-  local dir
+  local dir src
   dir="$(mktemp -d)"
   # shellcheck disable=SC2064 # expand now: the directory name is fixed
   trap "rm -rf '$dir'" EXIT
@@ -150,7 +150,10 @@ self_test() {
   cp -R "$dir/repo" "$dir/no-origin"
   git -C "$dir/no-origin" init -q
 
-  export TEMPLATE_PARITY_SOURCE="file://$dir/template"
+  # curl on Git Bash cannot open /tmp/x. It gets the folder's Windows form.
+  src="$dir"
+  if command -v cygpath > /dev/null 2>&1; then src="/$(cygpath -m "$dir")"; fi
+  export TEMPLATE_PARITY_SOURCE="file://$src/template"
   unset GITHUB_REPOSITORY
   expect 1 "git cannot read this repository" "git failing to read the repository fails, naming the cause" "$dir/unreadable"
   expect 1 "has no origin remote" "a repository with no origin remote fails, naming the cause" "$dir/no-origin"
