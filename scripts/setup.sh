@@ -17,7 +17,8 @@
 #      alerts and security updates, auto-merge, the Update branch button and
 #      deleting merged branches
 #   3. enables branch protection on the default branch requiring every check
-#      in .github/required-checks, strict (a pull request must be up to date)
+#      in .github/required-checks. A branch does not have to be up to date
+#      to merge
 #   4. sets up commit signing and requires Verified commits once it works
 #
 # Requirements: git, perl, and the GitHub CLI (`gh`, https://cli.github.com)
@@ -30,8 +31,9 @@
 # file the rename lists that it did not change. It runs this script against
 # a stubbed `gh` and checks what would have been sent: the repository
 # settings and the required checks. Each of those assertions is then shown
-# to fail on a planted defect: a leftover template name, and a PATCH that
-# no longer turns on the Update branch button.
+# to fail on a planted defect: a leftover template name, a PATCH that no
+# longer turns on the Update branch button, and branch protection that
+# requires an up-to-date branch.
 #
 # --build (`make generate`, and the CI job `generate`) then builds the
 # renamed copy's production image and runs its server, client and
@@ -102,13 +104,13 @@ template_leftovers() {
 settings_problems() {
   local log="$1" want="$2"
   grep -q -- '-F allow_update_branch=true' "$log" \
-    || echo "no PATCH turned on allow_update_branch (strict checks need the Update branch button)"
+    || echo "no PATCH turned on allow_update_branch (the Update branch button)"
   grep -q -- '-F allow_auto_merge=true' "$log" \
     || echo "no PATCH turned on allow_auto_merge (Dependabot auto-merge needs it)"
   grep -q -- '-F delete_branch_on_merge=true' "$log" \
     || echo "no PATCH turned on delete_branch_on_merge"
-  grep -q '"strict": true' "$log" \
-    || echo "branch protection was not strict"
+  grep -q '"strict": false' "$log" \
+    || echo "branch protection requires a branch to be up to date"
   grep -qF "\"contexts\": $want" "$log" \
     || echo "branch protection did not require exactly .github/required-checks: $want"
 }
@@ -231,8 +233,16 @@ STUB
     ok "a PATCH without allow_update_branch is reported"
   else fail_ "a PATCH without allow_update_branch was not reported"; fi
 
+  # 2b. Planted: branch protection that requires an up-to-date branch.
+  copy_tree "$dir/strict"
+  perl -pi -e 's/^(\s+"strict": )false,/${1}true,/' "$dir/strict/scripts/setup.sh"
+  run_setup "$dir/strict" || true
+  if grep -q 'up to date' < <(settings_problems "$dir/strict.gh.log" "$want"); then
+    ok "branch protection that requires an up-to-date branch is reported"
+  else fail_ "branch protection that requires an up-to-date branch was not reported"; fi
+
   if [ "$failed" -eq 0 ]; then
-    echo "self-test: the rename leaves no template name, the settings are sent, and both checks caught their planted defect"
+    echo "self-test: the rename leaves no template name, the settings are sent, and every check caught its planted defect"
   fi
 
   # 3. The renamed copy builds and passes its own tests.
@@ -302,10 +312,7 @@ fi
 #
 # 2. Repository settings
 #
-# allow_update_branch: branch protection below is strict, so a pull request
-# must be up to date with the default branch to merge. Without the Update
-# branch button a Dependabot pull request that falls behind can never
-# become mergeable, and its armed auto-merge waits forever.
+# allow_update_branch: the button that updates a pull request that is behind.
 # allow_auto_merge: the dependabot-automerge workflow arms auto-merge, which
 # GitHub refuses on a repository where it is off.
 #
@@ -334,6 +341,10 @@ done_ "merged PR branches are deleted automatically"
 # runs first: a list that has drifted from the workflows would either let a
 # red job merge or block every merge, so it is refused here too.
 #
+# "strict" is off: a branch does not have to be up to date to merge. With it
+# on, each merge leaves the other open pull requests behind, and an armed
+# auto-merge waits until someone updates the branch.
+#
 
 step "Enabling branch protection on $default_branch"
 ./scripts/check-required-contexts.sh > /dev/null
@@ -341,7 +352,7 @@ contexts=$(./scripts/check-required-contexts.sh --json)
 gh api -X PUT "repos/$owner_repo/branches/$default_branch/protection" --input - > /dev/null << JSON
 {
   "required_status_checks": {
-    "strict": true,
+    "strict": false,
     "contexts": $contexts
   },
   "enforce_admins": true,
@@ -351,7 +362,7 @@ gh api -X PUT "repos/$owner_repo/branches/$default_branch/protection" --input - 
   "allow_deletions": false
 }
 JSON
-done_ "every check in .github/required-checks required, strict, enforced for admins"
+done_ "every check in .github/required-checks required, enforced for admins"
 
 #
 # 4. Commit signing: verified commits, out of the box
