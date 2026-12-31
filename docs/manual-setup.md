@@ -10,9 +10,10 @@ template, in order.
 Renames the project after your repository and enables the GitHub settings
 templates cannot carry over: secret scanning, push protection, private
 vulnerability reporting, Dependabot alerts + security updates, and branch
-protection requiring the checks in `.github/required-checks`. It also turns
-on auto-merge and the Update branch button, which strict required checks
-need. Needs the `gh` CLI authenticated as an admin of the repo.
+protection requiring the checks in `.github/required-checks`. A branch does
+not have to be up to date to merge. It also turns on auto-merge and the
+Update branch button. Needs the `gh` CLI authenticated as an admin of the
+repo.
 
 ## 2. Dependency automerge: one token
 

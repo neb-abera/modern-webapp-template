@@ -5,9 +5,9 @@ on:
   # means a PR stacked on another feature branch gets no checks at all — the
   # change most likely to go wrong is the one nothing verifies.
   pull_request:
-  # If a merge queue is ever enabled it replaces the strict up-to-date rule,
-  # and required checks must run on the queued merge group or every merge
-  # waits forever (or proceeds ungated). Harmless while no queue exists.
+  # If a merge queue is ever enabled, required checks must run on the queued
+  # merge group or every merge waits forever (or proceeds ungated). Harmless
+  # while no queue exists.
   merge_group:
   push:
     branches: [main, master]
